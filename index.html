@@ -1,0 +1,1067 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>영어 수행</title>
+    <style>
+        :root { --primary: #007aff; --success: #2ecc71; --danger: #ff3b30; --bg: #f5f7fa; }
+        body { font-family: -apple-system, sans-serif; background: var(--bg); margin: 0; padding: 0; display: flex; flex-direction: column; align-items: center; min-height: 100vh; color: #333; }
+        .header { width: 100%; max-width: 500px; display: flex; justify-content: space-between; padding: 15px; box-sizing: border-box; }
+        .nav-btn { display: none; background: white; border: 1px solid #ddd; padding: 8px 15px; border-radius: 20px; font-weight: bold; cursor: pointer; font-size: 13px; color: #666; }
+        .wrong-note-btn { background: white; border: 2px solid var(--danger); color: var(--danger); padding: 8px 18px; border-radius: 20px; font-weight: bold; cursor: pointer; font-size: 14px; }
+        
+        .container { position: relative; width: 90%; max-width: 400px; background: white; padding: 25px; border-radius: 25px; box-shadow: 0 10px 30px rgba(0,0,0,0.08); text-align: center; margin-top: 10px; box-sizing: border-box; }
+        
+        h1 { font-size: 24px; margin-bottom: 20px; }
+        .section-title { font-size: 14px; color: #888; margin: 20px 0 10px; font-weight: bold; }
+        .btn-group { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+        .menu-btn { width: 100%; padding: 15px; border: 2px solid #eee; border-radius: 15px; background: white; color: #333; font-size: 16px; font-weight: bold; cursor: pointer; }
+        .menu-btn.selected { background: var(--primary) !important; color: white !important; border-color: var(--primary); }
+        .start-btn { width: 100%; padding: 20px; margin-top: 30px; border: none; border-radius: 15px; background: var(--success); color: white; font-size: 20px; font-weight: bold; cursor: pointer; }
+        .quiz-box { display: none; }
+        .word-display { font-size: 42px; font-weight: bold; margin: 15px 0 5px 0; color: #2c3e50; }
+        
+        .replay-sound-btn { background: none; border: none; font-size: 28px; cursor: pointer; margin-bottom: 10px; }
+        
+        #result-message { font-size: 22px; font-weight: bold; margin: 15px 0; min-height: 30px; }
+        .msg-correct { color: var(--primary) !important; }
+        .msg-wrong { color: var(--danger) !important; }
+        #input-area { margin-top: 20px; display: none; }
+        #spell-input { width: 100%; padding: 15px; font-size: 20px; border: 2px solid #ddd; border-radius: 15px; text-align: center; box-sizing: border-box; margin-bottom: 10px; }
+        .options { display: grid; gap: 12px; margin-top: 20px; }
+        .option { padding: 18px; border: 2px solid #eee; border-radius: 15px; font-size: 18px; background: white; cursor: pointer; color: #333; transition: 0.2s; }
+        .option.correct { border: 3px solid var(--primary) !important; color: var(--primary) !important; }
+        .option.wrong { border: 3px solid var(--danger) !important; color: var(--danger) !important; }
+        .next-btn { width: 100%; padding: 18px; margin-top: 15px; border: none; border-radius: 15px; background: #2c3e50; color: white; font-size: 18px; font-weight: bold; cursor: pointer; }
+        
+        #wrong-note-modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); z-index: 1000; justify-content: center; align-items: center; }
+        .modal-content { background: white; width: 90%; max-width: 400px; padding: 25px; border-radius: 25px; max-height: 85vh; overflow-y: auto; position: relative; }
+        .close-btn { position: absolute; top: 15px; right: 20px; font-size: 24px; cursor: pointer; color: #888; }
+        .review-mode-group { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 15px 0 25px; }
+        .review-btn { padding: 12px; border: none; border-radius: 12px; font-weight: bold; cursor: pointer; color: white; }
+        .btn-meaning { background: var(--primary); }
+        .btn-spelling { background: #6c5ce7; }
+        .wrong-item { text-align: left; padding: 12px; border-bottom: 1px solid #eee; display: flex; justify-content: space-between; align-items: center; }
+        
+        .corner-mute-btn {
+            position: absolute;
+            top: 15px;
+            right: 15px;
+            padding: 6px 12px;
+            font-size: 13px;
+            font-weight: bold;
+            background: #f0f0f0;
+            border: 1px solid #ccc;
+            border-radius: 8px;
+            cursor: pointer;
+            z-index: 10;
+        }
+        .corner-mute-btn.active {
+            background: var(--danger);
+            color: white;
+            border-color: var(--danger);
+        }
+    </style>
+</head>
+<body>
+
+    <div class="header">
+        <button id="home-btn" class="nav-btn" onclick="location.reload()"> 메인으로</button>
+        <button class="wrong-note-btn" onclick="showWrongNote()"> 오답노트</button>
+    </div>
+
+    <div id="main-menu" class="container">
+        <h1>영단어 500 퀴즈</h1>
+        <div class="section-title">1. 문제 수 선택</div>
+        <div class="btn-group">
+            <button class="menu-btn count-btn" onclick="selectCount(100, this)">100문제</button>
+            <button class="menu-btn count-btn" onclick="selectCount(300, this)">300문제</button>
+            <button class="menu-btn count-btn" onclick="selectCount(500, this)">500문제</button>
+            <button class="menu-btn count-btn" onclick="selectCount(700, this)">700문제</button>
+        </div>
+        <div class="section-title">2. 퀴즈 모드 선택</div>
+        <div class="btn-group">
+            <button class="menu-btn mode-btn" onclick="selectMode('meaning', this)">뜻 맞히기 (객관식)</button>
+            <button class="menu-btn mode-btn" onclick="selectMode('spelling', this)">스펠링 (주관식)</button>
+        </div>
+        <button class="start-btn" onclick="startQuiz()">퀴즈 시작</button>
+    </div>
+
+    <div id="quiz-screen" class="container quiz-box">
+        <button id="mute-btn" class="corner-mute-btn" onclick="toggleMute()">음소거</button>
+
+        <div id="progress" style="color: #bbb; font-size: 14px;"></div>
+        <div class="word-display" id="target-word"></div>
+        
+        <div>
+            <button id="speaker-btn" class="replay-sound-btn">🔊</button>
+        </div>
+
+        <div id="result-message"></div>
+        <div id="options-area" class="options"></div>
+        <div id="input-area">
+            <input type="text" id="spell-input" placeholder="스펠링을 입력하세요" autocomplete="off" autocapitalize="off">
+            <button id="confirm-btn" class="start-btn" style="margin-top:0" onclick="checkSpelling()">확인</button>
+        </div>
+        <div id="next-area"></div>
+    </div>
+
+    <div id="wrong-note-modal">
+        <div class="modal-content">
+            <span class="close-btn" onclick="closeModal()">&times;</span>
+            <h2 style="margin-top:0; font-size: 20px;">🔥 오답 퀴즈 시작</h2>
+            <div id="review-buttons" class="review-mode-group">
+                <button class="review-btn btn-meaning" onclick="startReview('meaning')">뜻 퀴즈 시작</button>
+                <button class="review-btn btn-spelling" onclick="startReview('spelling')">스펠링 시작</button>
+            </div>
+            <div class="section-title" style="text-align: left;">오답 리스트</div>
+            <div id="wrong-list-container"></div>
+        </div>
+    </div>
+
+    <script>
+        const wordList = [
+    { word: "significant", meaning: "중요한; 의미 있는; 상당한, 아주 큰" },
+    { word: "patent", meaning: "특허(권); 특허의; 특허를 받다" },
+    { word: "negotiator", meaning: "협상자, 교섭자" },
+    { word: "abstraction", meaning: "추상 (작용); 추상적 개념; 추출" },
+    { word: "rust", meaning: "녹; 녹슬다, 부식시키다" },
+    { word: "execute", meaning: "실행하다, 수행하다; 처형하다, 사형하다" },
+    { word: "neglect", meaning: "무시하다, 등한시하다; 게을리하다; ~하지 않다; 무시, 경시; 부주의; 태만; 불이행" },
+    { word: "invoke", meaning: "(근거로) 들다[언급하다]; (법을) 발동[실시]하다; (법에) 호소하다; (신에게) 기원하다, 간구하다" },
+    { word: "superstition", meaning: "미신; 미신적 행위[관습]" },
+    { word: "anchor", meaning: "닻; 종합 사회자; 닻을 내려 정박시키다; 고정시키다" },
+    { word: "dangle", meaning: "(달랑) 매달리다, 흔들흔들하다; (남에게 붙어) 따라 다니다" },
+    { word: "expedition", meaning: "탐험, 원정; 탐험대, 원정대; 신속, 급속" },
+    { word: "exception", meaning: "예외, 이례; 제외; 이의, 반대" },
+    { word: "discard", meaning: "버리다, 폐기하다; (사람을) 저버리다, 해고하다" },
+    { word: "grateful", meaning: "감사하는, 고마워하는" },
+    { word: "administer", meaning: "관리[운영]하다; (법률·재판 등을) 집행[시행]하다; 주다; (약을) 투여하다" },
+    { word: "detrimental", meaning: "해로운, 불리한" },
+    { word: "favorable", meaning: "호의적인; 찬성하는; 유리한, 형편에 알맞은" },
+    { word: "subconscious", meaning: "잠재의식적인; 잠재의식" },
+    { word: "acquaintance", meaning: "아는 사람, 지인; 면식(이 있음), 친분; 지식, (사물에) 밝음" },
+    { word: "seedling", meaning: "묘목" },
+    { word: "explode", meaning: "폭발하다[시키다], 터지다; (인구 등이) 폭발적으로 증가하다" },
+    { word: "stir", meaning: "휘젓다, 뒤섞다; 움직이다[흔들리다]; 자극하다, 동요시키다; 휘젓기, 뒤섞기; 동요" },
+    { word: "irresistible", meaning: "저항할[억누를] 수 없는; 너무 유혹적인" },
+    { word: "deduce", meaning: "(결론·진리 등을) 추론[추정]하다, 연역(演繹)하다" },
+    { word: "pollinator", meaning: "수분[꽃가루] 매개자" },
+    { word: "violation", meaning: "위반, 위배; 방해, 침해" },
+    { word: "violence", meaning: "폭력; 격렬함" },
+    { word: "ascend", meaning: "오르다, 상승하다; 승진하다" },
+    { word: "assent", meaning: "동의하다, 찬성하다; 찬성; 승인" },
+    { word: "underlie", meaning: "~의 기저를 이루다; ~의 밑에 있다" },
+    { word: "underline", meaning: "밑줄을 긋다; 강조하다; 밑줄" },
+    { word: "respondent", meaning: "응답자; 응하는, 반응하는" },
+    { word: "entail", meaning: "(필연적으로) 수반하다; (비용·노력 등을) 필요로 하다" },
+    { word: "sophisticated", meaning: "세련된, 지적인; (기계 등이) 정교한" },
+    { word: "elaborate", meaning: "정교한, 공들인; 자세히 말하다; 공들여 만들기; 다듬다" },
+    { word: "receptor", meaning: "(인체의) 수용기[감각기]" },
+    { word: "prescribe", meaning: "처방하다; 규정하다, 지시하다" },
+    { word: "acute", meaning: "심각한; 격렬한; (질병이) 급성의; (생김새가) 날카로운, 예리한" },
+    { word: "spherical", meaning: "구 모양의, 구형의; 천체의" },
+    { word: "figurative", meaning: "비유적인; 회화[조소]적 표현의, 형상적인" },
+    { word: "cohesive", meaning: "화합하는, 단결된; 응집[점착]력이 있는" },
+    { word: "suspension", meaning: "매달리기; 일시 정지; 정학; 연기, 보류" },
+    { word: "considerable", meaning: "상당한, 많은; 중요한, 무시할 수 없는" },
+    { word: "considerate", meaning: "배려하는, 사려 깊은; 이해심이 있는" },
+    { word: "monetary", meaning: "통화[화폐]의; 금전(상)의, 재정적인" },
+    { word: "momentary", meaning: "순간적인, 잠깐의" },
+    { word: "longevity", meaning: "장수; 수명" },
+    { word: "longitude", meaning: "경도(經度), 경선(經線)" },
+    { word: "fiber", meaning: "섬유; 섬유 조직; 소질, 기질" },
+    { word: "refine", meaning: "(물질을) 정제[제련/정련]하다; 세련되게 하다; 개선하다" },
+    { word: "trajectory", meaning: "궤적, 궤도; 탄도(彈道)" },
+    { word: "strain", meaning: "부담, 압박; 긴장, 팽팽함; (근육의) 긴장, 염좌; 잡아당기다, 팽팽하게 하다" },
+    { word: "drawback", meaning: "결점, 문제점" },
+    { word: "fertilize", meaning: "(토지를) 비옥하게 하다, 비료를 주다; 수정시키다" },
+    { word: "conceivable", meaning: "생각할 수 있는, 상상할 수 있는" },
+    { word: "legitimate", meaning: "합법적인; 타당한, 정당한; 합법화하다" },
+    { word: "legal", meaning: "법률의; 합법적인" },
+    { word: "splash", meaning: "(물·흙탕물 등을) 튀(기)다; (흙탕물 등이) 튄 것, 얼룩" },
+    { word: "suspicion", meaning: "혐의, 의혹, 의심" },
+    { word: "skepticism", meaning: "회의; 회의론, 회의적 태도" },
+    { word: "deprivation", meaning: "박탈; 면직; 결핍, 빈곤" },
+    { word: "hostility", meaning: "적의, 적대(감); (생각·계획 등에 대한) 반대, 대립" },
+    { word: "hospitality", meaning: "환대, 후한 대접; 친절" },
+    { word: "alienate", meaning: "소외시키다, 소외감을 느끼게 하다" },
+    { word: "alleviate", meaning: "(고통 등을) 덜다, 경감하다, 완화하다" },
+    { word: "imminent", meaning: "(위험 등이) 임박한, 목전의" },
+    { word: "eminent", meaning: "저명한; 뛰어난, 탁월한" },
+    { word: "distinct", meaning: "뚜렷이 다른, 별개의; 뚜렷한, 분명한" },
+    { word: "ritual", meaning: "의식, 제식; 의식의, 의례적인" },
+    { word: "mindset", meaning: "사고방식, 태도" },
+    { word: "impair", meaning: "손상시키다, 해치다" },
+    { word: "undermine", meaning: "기반을 약화시키다; (명성 등을) 손상시키다" },
+    { word: "stalk", meaning: "줄기; 몰래 접근하다, 활보하다" },
+    { word: "sprint", meaning: "전력 질주하다, 전력 질주; 단거리 경기" },
+    { word: "tease", meaning: "놀리다; 골리다, 괴롭히다; 굴리기; 굴리는 사람" },
+    { word: "rejoice", meaning: "크게 기뻐하다; 축하하다" },
+    { word: "mourn", meaning: "(불행 등을) 슬퍼하다; 애도하다" },
+    { word: "compliance", meaning: "(법·명령 등의) 준수, 따름" },
+    { word: "deem", meaning: "(~으로) 여기다, 생각하다" },
+    { word: "doom", meaning: "(나쁜) 운명, 파멸; 운명을 정하다" },
+    { word: "deviation", meaning: "벗어남, 일탈 (행위), 탈선" },
+    { word: "distress", meaning: "고통, 괴로움; 곤란, 곤궁; 괴롭히다, 고통스럽게 하다" },
+    { word: "distrust", meaning: "불신; 의혹; 불신하다; 의심하다" },
+    { word: "liberate", meaning: "자유롭게 하다, 해방하다; 석방하다" },
+    { word: "sustain", meaning: "지탱하게 하다, 지속하다; (생명을) 유지하다" },
+    { word: "portion", meaning: "일부, 부분; 몫; (음식의) 1인분; (부분 몫으로) 분배하다" },
+    { word: "fierce", meaning: "사나운, 잔인한; (감정 등이) 격렬한, 맹렬한" },
+    { word: "brutal", meaning: "잔혹한, 무자비한; 야만적인" },
+    { word: "assimilation", meaning: "동화 (작용), 융합, 흡수" },
+    { word: "validate", meaning: "입증하다, 승인[인정]하다; (법적으로) 유효하게 하다" },
+    { word: "cram", meaning: "밀어 넣다, 채워 넣다; 벼락치기 공부를 하다" },
+    { word: "nourish", meaning: "기르다; ~에 영양분을 주다" },
+    { word: "resent", meaning: "분개하다, 원망하다" },
+    { word: "withdraw", meaning: "움츠리다, 뒤로 빼다; 철수하다[시키다], 물러나다; (통화·서적 등을) 회수하다, 거둬들이다" },
+    { word: "withstand", meaning: "견디다, 버티다; 저항하다" },
+    { word: "withhold", meaning: "억제하다, 숨기다; (승낙 등을) 보류하다, 주지 않다" },
+    { word: "mute", meaning: "무언의, 말없는; 말을 못하는; 소리를 줄이다" },
+    { word: "mutual", meaning: "상호 간의, 서로의" },
+    { word: "mutate", meaning: "돌연변이하다[시키다]; 변형되다[시키다]" },
+    { word: "characteristic", meaning: "특징, 특성, 특질; 특유의, 특징적인" },
+    { word: "norm", meaning: "표준, 기준; 규범, 모범" },
+    { word: "criterion", meaning: "기준, 척도" },
+    { word: "architectural", meaning: "건축의, 건축(학)상의" },
+    { word: "steer", meaning: "조종하다, ~의 키를 잡다; (어떤 방향으로) 돌리다; (특정 방향으로) 움직이다, 나아가다" },
+    { word: "fragile", meaning: "깨지기[부서지기] 쉬운, 취약한; 허약한" },
+    { word: "delicate", meaning: "부서지기 쉬운, 연약한; (감촉·자태가) 섬세한, 우아한; (감각·감정이) 민감한, 세심한" },
+    { word: "sweeper", meaning: "청소부; 청소기; 관리인" },
+    { word: "decay", meaning: "부패, 부식; 쇠퇴, 퇴락; 부패하다, 썩다; 쇠퇴하다, 퇴락하다" },
+    { word: "thorn", meaning: "(식물의) 가시; 가시나무; 고통을 주는 것" },
+    { word: "encompass", meaning: "포함하다, 망라하다; 에워싸다, 둘러싸다" },
+    { word: "testimony", meaning: "증거, 증언" },
+    { word: "destination", meaning: "목적지, 도착지; 목적" },
+    { word: "destiny", meaning: "운명, 숙명" },
+    { word: "counteract", meaning: "(악영향 등에) 대응하다, 방지하다" },
+    { word: "counterpart", meaning: "대응물[자], 대응자[물]" },
+    { word: "dispense", meaning: "분배하다, 나누어 주다; 베풀다; (약을) 조제하다" },
+    { word: "disperse", meaning: "분산[해산]시키다, 흩어지다" },
+    { word: "vivid", meaning: "생생한, 눈에 보이는 듯한; (색·빛 등이) 선명한, 밝은; 활발한, 힘찬" },
+    { word: "pale", meaning: "창백한; 활기 없는; (색이) 옅은; (빛이) 희미한; 창백[흐릿]해지다" },
+    { word: "resilience", meaning: "회복(복원)력; 탄성, 탄력(성)" },
+    { word: "astronomer", meaning: "천문학자" },
+    { word: "basin", meaning: "웅덩이; (하천의) 유역, 분지; 양푼, 대야" },
+    { word: "famine", meaning: "기근, 기아; (물자의) 심한 부족" },
+    { word: "superficial", meaning: "외관상의, 표면상의; 피상적인, 깊이 없는; (상처 등이) 얕은" },
+    { word: "swell", meaning: "부풀[리]다, 팽창하다[시키다]; 부어오르다; 부풀기, 팽창" },
+    { word: "advocate", meaning: "지지자, 옹호자; 지지하다, 옹호하다" },
+    { word: "triumph", meaning: "승리; 대성공; 승리를 거두다; 성공하다" },
+    { word: "edible", meaning: "먹을 수 있는, 식용의; 식품, 음식" },
+    { word: "perspective", meaning: "시각, 관점; 원근법" },
+    { word: "respective", meaning: "각자의, 각각의" },
+    { word: "prospective", meaning: "장래의, 미래의; 가망이 있는, 유망한" },
+    { word: "dissent", meaning: "이의, 반대, 불찬성; 반대하다, 이의를 말하다" },
+    { word: "decent", meaning: "(수준·질이) 괜찮은, 쓸 만한; 품위 있는, 예의 바른; (상황에) 적절한, 온당한" },
+    { word: "descent", meaning: "하강, 강하; 내리막; 가계, 혈통" },
+    { word: "separate", meaning: "분리되다[하다]; 떼어 놓다; 분리된, 별개의" },
+    { word: "synthetic", meaning: "합성한, 인조의; 종합적인; 인조[합성] 물질" },
+    { word: "transit", meaning: "운송; 통과, 횡단; 환승; 변이, 변천; 운송하다; 통과하다, 횡단하다" },
+    { word: "variable", meaning: "변하기 쉬운, 가변적인; 변수" },
+    { word: "vague", meaning: "희미한, 어렴풋한; (형태 등이) 모호한, 애매한; 멍청한" },
+    { word: "apparent", meaning: "분명한, 명백한; 외관상의" },
+    { word: "geometry", meaning: "기하학" },
+    { word: "symbiotic", meaning: "공생의, 공생하는" },
+    { word: "botanical", meaning: "식물학(상)의" },
+    { word: "trim", meaning: "다듬다, 손질하다; (불필요한 부분을) 잘라 내다; 다듬기; 정돈" },
+    { word: "hemisphere", meaning: "(지구의) 반구; (뇌의) 반구; 반구체" },
+    { word: "consciousness", meaning: "의식, 자각" },
+    { word: "conscience", meaning: "양심, 도의심" },
+    { word: "humiliation", meaning: "굴욕, 수치; 창피 주기" },
+    { word: "humility", meaning: "겸손, 겸양, 스스로 낮춤" },
+    { word: "prosecute", meaning: "기소하다, 공소하다" },
+    { word: "persecute", meaning: "(종교·정치적 이유로) 박해하다, 괴롭히다" },
+    { word: "strive", meaning: "노력하다, 애쓰다; 분투하다" },
+    { word: "tangible", meaning: "분명히 실재하는, 유형(有形)의; 만질[감지할] 수 있는" },
+    { word: "dimensional", meaning: "치수의; 차원의" },
+    { word: "weed", meaning: "잡초, 수초; 잡초를 뽑다" },
+    { word: "bounce", meaning: "튀다, 튀게 하다; (사람이) 튀어오르다; 튐; 튀어오름" },
+    { word: "browse", meaning: "둘러보다, 훑어보다; (정보를) 열람[검색]하다" },
+    { word: "greed", meaning: "탐욕; 식탐" },
+    { word: "haul", meaning: "(세게) 끌다; 운반하다, 차로 나르다" },
+    { word: "vertical", meaning: "수직의, 세로의" },
+    { word: "horizontal", meaning: "수평(선)의, 가로의; 수평선[면]" },
+    { word: "presuppose", meaning: "예상하다, 미리 추정하다; 전제로 하다" },
+    { word: "extraction", meaning: "뽑아냄, 추출; 혈통, 계통" },
+    { word: "resume", meaning: "재개하다, 다시 시작하다; (권리·건강 등을) 되찾다, 회복하다" },
+    { word: "consent", meaning: "동의, 승낙; (의견의) 일치; 동의하다, 허락하다" },
+    { word: "content", meaning: "함량, 용량; 내용; 목차; 만족한" },
+    { word: "roam", meaning: "돌아다니다, 배회하다" },
+    { word: "confident", meaning: "자신감 있는, 확신하는" },
+    { word: "confidential", meaning: "비밀[기밀]의; 은밀한; 신뢰할 수 있는" },
+    { word: "conventional", meaning: "전통적인, 관례의; 관습적인; 틀에 박힌, 전형적인" },
+    { word: "infrastructure", meaning: "(사회) 기반 시설; (단체 등의) 하부 조직[구조]" },
+    { word: "analogy", meaning: "유사점, 비슷함; 유추" },
+    { word: "aggregate", meaning: "합계, 총액; 총체적인, 합계의; 모으다, 결집시키다; 총계 ~이 되다" },
+    { word: "tariff", meaning: "관세; 관세표, 관세율; 운임표, 요금표" },
+    { word: "diminution", meaning: "감소, 축소" },
+    { word: "overvalue", meaning: "과대평가하다, 지나치게 중시하다" },
+    { word: "overestimate", meaning: "과대평가하다" },
+    { word: "coincide", meaning: "동시에 일어나다; (생각·의견 등이) 일치하다" },
+    { word: "unveil", meaning: "(그림·동상 등의) 덮개[베일]를 벗기다; 공개하다, (비밀 등을) 밝히다" },
+    { word: "disclose", meaning: "(비밀 등을) 밝히다, 털어놓다; (숨은 것을) 드러내다, 노출시키다" },
+    { word: "infect", meaning: "감염[전염]시키다; 오염시키다" },
+    { word: "sabotage", meaning: "파괴[방해] 행위; 사보타주; (고의로) 방해[파괴]하다; 사보타주하다" },
+    { word: "quote", meaning: "인용하다; (가격율) 말하다, 시세를 매기다" },
+    { word: "quota", meaning: "할당량, 한도; 몫; 상품 할당량, 쿼터" },
+    { word: "flatter", meaning: "아첨하다, 치켜세우다" },
+    { word: "portray", meaning: "그리다, 묘사하다; 나타내다" },
+    { word: "depict", meaning: "그리다, 묘사하다" },
+    { word: "allocate", meaning: "배당하다, 할당하다; 배치하다" },
+    { word: "commodity", meaning: "상품, 물품; 일용품, 필수품; 유용한[쓸모 있는] 것" },
+    { word: "coherent", meaning: "일관성 있는, 논리 정연한; 응집성의" },
+    { word: "biomass", meaning: "생물량" },
+    { word: "literate", meaning: "읽고 쓸 수 있는; 박식한; 글을 아는 사람" },
+    { word: "disapprove", meaning: "못마땅해하다; 비난하다; 찬성[승인]하지 않다" },
+    { word: "patriotic", meaning: "애국적인, 애국의" },
+    { word: "articulate", meaning: "분명히 표현하다; 또렷이 발음하다; 명확히 표현된, 분명한; 논리 정연한" },
+    { word: "evolve", meaning: "(서서히) 발달하다[시키다]; 진화하다[시키다]" },
+    { word: "revolve", meaning: "[축을 중심으로] 돌다[회전하다]; 순환하다; (~을 중심으로) 전개하다" },
+    { word: "unanimous", meaning: "만장일치의, 이의가 없는" },
+    { word: "anonymous", meaning: "익명의, 작자 불명의; 특색 없는" },
+    { word: "autonomous", meaning: "자치의, 자주적인; (사람이) 자율적인" },
+    { word: "exposure", meaning: "노출, 드러냄; 접하기, 체험[경험]하기; 폭로; 적발" },
+    { word: "revelation", meaning: "드러냄, 폭로; (신의) 계시" },
+    { word: "spatial", meaning: "공간의, 공간적인; 우주의" },
+    { word: "archaeologist", meaning: "고고학자" },
+    { word: "conformity", meaning: "순응, 따름, 복종; 유사, 일치" },
+    { word: "scheme", meaning: "계획, 안; 개요; 책략, 음모; 책략을 꾸미다" },
+    { word: "adjacent", meaning: "인접한, 부근의" },
+    { word: "accumulation", meaning: "축적, 누적; 축적물, 모인 돈" },
+    { word: "dismissal", meaning: "해고, 해임; 묵살, 일축; (소송의) 기각" },
+    { word: "layoff", meaning: "해고[휴직] (기간)" },
+    { word: "peculiar", meaning: "이상한, 기이한; 특유한, 고유한" },
+    { word: "scribble", meaning: "휘갈겨 쓰다, 낙서하다; 휘갈겨 쓴 글씨, 낙서" },
+    { word: "addition", meaning: "추가, 부가; 덧셈" },
+    { word: "addiction", meaning: "중독; 탐닉" },
+    { word: "radial", meaning: "광선의; 방사상의, 복사형의" },
+    { word: "radical", meaning: "근본적인, 기초적인; 급진적인, 과격한; 급진주의자" },
+    { word: "hypothesis", meaning: "가설; 추측 (pl. hypotheses)" },
+    { word: "hypnosis", meaning: "최면 (상태); 최면술" },
+    { word: "independent", meaning: "(나라·조직이) 독립된, 자치적인; 독립심이 강한; 자율[자립]적인" },
+    { word: "interpretation", meaning: "해석, 해설; 통역" },
+    { word: "declare", meaning: "선언[공표]하다; (소득액·과세품을) 신고하다" },
+    { word: "fraud", meaning: "사기, 속임수; 사기꾼, 협잡꾼" },
+    { word: "improvised", meaning: "즉흥의, 즉석에서 지은" },
+    { word: "meditate", meaning: "명상하다, 숙고하다; 꾀하다, 계획하다" },
+    { word: "displacement", meaning: "이동; 대체; 해고, 면직" },
+    { word: "intricate", meaning: "복잡한, 얽힌; 난해한" },
+    { word: "intrigue", meaning: "호기심을 자극하다; 음모를 꾸미다; 음모, 계략" },
+    { word: "shrub", meaning: "관목" },
+    { word: "primate", meaning: "영장류; (가톨릭) 대주교" },
+    { word: "primary", meaning: "주된, 중요한; 제1의; 최초의, 초기의; 초보의, 초등의" },
+    { word: "accompany", meaning: "동반하다, 동행하다; 수반하다, 동시에 일어나다; (악기로) 반주하다" },
+    { word: "vulnerable", meaning: "취약한, 상처[비난] 받기 쉬운; 약점이 있는" },
+    { word: "disrupt", meaning: "방해하다, 지장을 주다; 분열시키다, 붕괴시키다" },
+    { word: "disturb", meaning: "방해하다; 불안하게 하다; (고요함 등을) 어지럽히다" },
+    { word: "alien", meaning: "용납되지 않는; 이질적인; 외국인, 외래의; 외계의; 외국인; 외계인" },
+    { word: "dispute", meaning: "논의, 논쟁; 분쟁; 논의하다, 논쟁하다; 분쟁을 벌이다; 이의를 제기하다, 반박하다" },
+    { word: "controversy", meaning: "논란, 논쟁" },
+    { word: "interference", meaning: "방해, 훼방; 간섭, 참견, 개입" },
+    { word: "doctorate", meaning: "박사 학위" },
+    { word: "pirate", meaning: "해적; 저작권 침해자; 해적 행위를 하다; 약탈하다; 저작권을 침해하다, 불법 복제하다" },
+    { word: "aversion", meaning: "혐오, 싫음, 반감" },
+    { word: "intervention", meaning: "개입, 간섭; 조정, 중재" },
+    { word: "console", meaning: "위로하다, 위안을 주다" },
+    { word: "consolidate", meaning: "(권력·지위 등을) 강화하다, 굳히다; 통합하다, 합병하다" },
+    { word: "simultaneous", meaning: "동시의, 동시에 일어나는" },
+    { word: "transaction", meaning: "거래, 업무; 매매" },
+    { word: "translation", meaning: "번역, 통역; 해석" },
+    { word: "commercial", meaning: "상업의; 영리적인; (상업) 광고" },
+    { word: "manipulate", meaning: "(기계 등을) 잘 다루다, 조작하다; (여론 등을) 조종하다; 교묘하게 조작하다" },
+    { word: "distract", meaning: "(마음·주의 등을) 흩뜨리다, 산만하게 하다; 괴롭히다, 혼란시키다" },
+    { word: "creep", meaning: "기다, 포복하다; 살금살금 움직이다" },
+    { word: "depress", meaning: "우울하게 만들다, 낙담하게 하다; 침체시키다; 약화시키다" },
+    { word: "anatomy", meaning: "(해부학적) 구조; 해부, 분석; 해부학" },
+    { word: "groan", meaning: "신음하다; 불평하다; 신음 소리; 불평의 소리" },
+    { word: "leverage", meaning: "지레의 작용, 지렛대 사용; 이용하다; 영향력; 영향을 주다" },
+    { word: "temporal", meaning: "현세의, 세속적인; 시간의; 일시적인" },
+    { word: "personnel", meaning: "(pl.)전직원, 총인원; 인사과; 직원의; 인사의" },
+    { word: "personal", meaning: "개인의, 개인적인; 사적인; 인격적인; 사람의" },
+    { word: "embed", meaning: "(~에) 꽂아[끼워] 넣다; (마음속에) 깊이 새겨 두다" },
+    { word: "embody", meaning: "구현하다, 구체화하다; 통합하다, 포함하다" },
+    { word: "ambiguous", meaning: "애매한, 모호한; 두 가지 뜻으로 해석되는" },
+    { word: "ambitious", meaning: "야망[야심] 있는; 열망하는" },
+    { word: "exceed", meaning: "넘다, 초과하다; 도를 넘다" },
+    { word: "transcend", meaning: "넘다, 초월하다; 능가하다" },
+    { word: "mutation", meaning: "돌연변이; 변화, 변형" },
+    { word: "ethnic", meaning: "민족[종족]의" },
+    { word: "disposal", meaning: "처리, 처분; 폐기; 배치, 배열" },
+    { word: "lure", meaning: "꾀다, 유혹하다; 유혹, 매력; 미끼" },
+    { word: "temptation", meaning: "유혹(물); 마음을 끄는 것" },
+    { word: "valuation", meaning: "평가; (평가된) 가치" },
+    { word: "anthropological", meaning: "인류학(상)의" },
+    { word: "descend", meaning: "내려오다, 하강하다; 전해지다, 계통을 잇다" },
+    { word: "feminine", meaning: "여성의, 여자들의" },
+    { word: "plunge", meaning: "뛰어들다; 떨어지다, 뛰어들기; 낙하" },
+    { word: "announce", meaning: "발표[공표]하다, 알리다" },
+    { word: "pronounce", meaning: "발음하다; 표명하다, 선언[선고]하다" },
+    { word: "abstract", meaning: "추상적인; 이론적인, 관념적인; 추상화; 개요; 추출하다; 발췌하다; 요약하다" },
+    { word: "abstain", meaning: "삼가다, 자제하다; (투표를) 기권하다" },
+    { word: "solemn", meaning: "엄숙한, 근엄한" },
+    { word: "comprise", meaning: "구성하다, ~로 구성되다; 포함하다" },
+    { word: "compromise", meaning: "타협, 양보; 절충; 타협하다; (명성 등을) 더럽히다, 손상하다" },
+    { word: "overwhelm", meaning: "압도하다, 제압하다" },
+    { word: "carpenter", meaning: "목수[목공]; 목수[목공] 일을 하다" },
+    { word: "exclaim", meaning: "소리치다, 외치다" },
+    { word: "cognition", meaning: "인식[인지]; 지식" },
+    { word: "disregard", meaning: "무시[경시]; 무관심; 무시[경시]하다; 소홀히 하다" },
+    { word: "dissolve", meaning: "녹다, 용해시키다; (의회·단체 등을) 해산하다; (계약·약속·속박 등을) 해체하다" },
+    { word: "solidify", meaning: "굳어지다, 웅고시키다; 단결[결속]시키다; (생각 등을) 확고히 하다" },
+    { word: "approximation", meaning: "근사(치); 비슷한[근접한] 것" },
+    { word: "verse", meaning: "운문; (노래의) 절; (시의) 연; ~에 정통[숙달]하다" },
+    { word: "endow", meaning: "기부하다; (능력·자질 등을) 부여하다, 주다" },
+    { word: "accountable", meaning: "책임이 있는; 설명할 수 있는" },
+    { word: "explosion", meaning: "폭발; 폭발적 증가" },
+    { word: "expansion", meaning: "팽창; 확장[확대]" },
+    { word: "eruption", meaning: "(화산의) 폭발, 분화; 분출(물)" },
+    { word: "erosion", meaning: "부식, 침식 (작용)" },
+    { word: "hollow", meaning: "속이 빈, 움푹 꺼진; 공허한, 무의미한; 구멍; 움푹 꺼진 곳" },
+    { word: "elegant", meaning: "우아한, 품위 있는; (과학적으로) 정밀한" },
+    { word: "eloquent", meaning: "능변의, 웅변의; 표현[표정]이 풍부한" },
+    { word: "principal", meaning: "주요한; 제1의, 선두의; 원금의, 자본금의; (단체의) 장, 지배자; 교장, 학장" },
+    { word: "paradigm", meaning: "모범, 전형적인 예; 패러다임(사고의 체계)" },
+    { word: "proportion", meaning: "비율, 부분; 균형" },
+    { word: "collaboration", meaning: "협업[협력], 공동 작업" },
+    { word: "genuine", meaning: "진짜의, 진품의; 진실한, 진심 어린" },
+    { word: "distortion", meaning: "(모양의) 비틀림, 뒤틀림; (사실 등의) 왜곡, 곡학" },
+    { word: "despair", meaning: "절망하다, 체념하다; 절망" },
+    { word: "epidemic", meaning: "(병 등의) 유행, 확산; 유행병, 전염병; 유행성의, 전염성의" },
+    { word: "plague", meaning: "전염병; 흑사병; (곤충 등의) 떼, 습격; 괴롭히다, 성가시게 하다" },
+    { word: "presumable", meaning: "추정할 수 있는; 있음직한" },
+    { word: "accusation", meaning: "고발, 고소; 비난" },
+    { word: "humanitarian", meaning: "인도주의의, 박애의; 인도주의자" },
+    { word: "suspect", meaning: "의심하다; 혐의를 두다; 용의자" },
+    { word: "inspect", meaning: "검사[점검]하다, 조사하다; (공장 등을) 사찰하다" },
+    { word: "enforce", meaning: "(법률 등을) 시행[실시]하다, 집행하다; 강요하다" },
+    { word: "reinforce", meaning: "강화하다, 보강하다" },
+    { word: "swarm", meaning: "무리, 떼; 군중; 떼를 지어 다니다" },
+    { word: "altar", meaning: "(교회의) 제단" },
+    { word: "alter", meaning: "바꾸다, 고치다; 변하다, 달라지다" },
+    { word: "inclination", meaning: "경향[성향], 기질; 기울기, 경사도" },
+    { word: "hierarchy", meaning: "계급, 계층, 서열; (pl.)지배층" },
+    { word: "illuminate", meaning: "(빛을) 비추다, 조명하다; 설명하다; 계몽하다" },
+    { word: "fallacy", meaning: "오류; 잘못된 생각" },
+    { word: "emit", meaning: "(빛·열 등을) 내다[내뿜다]" },
+    { word: "bay", meaning: "만(灣); 궁지, 몰린 상태" },
+    { word: "regress", meaning: "되돌아가다; 퇴행[퇴보]하다; 귀환, 복귀; 퇴행[퇴보]" },
+    { word: "adore", meaning: "흠모하다, 아주 좋아하다" },
+    { word: "cooperation", meaning: "협력, 협동" },
+    { word: "corporation", meaning: "기업[회사], 법인" },
+    { word: "remainder", meaning: "나머지, 잔여; (pl.)유적, 유물; 나머지의" },
+    { word: "reminder", meaning: "생각나게 하는 것[사람], (상기시키는) 신호[조언]" },
+    { word: "hypothetical", meaning: "가설[가정]의; 가상적인" },
+    { word: "complement", meaning: "보완(물), 보충(물); 보완하다, 보충하다" },
+    { word: "compliment", meaning: "칭찬, 찬사; 칭찬하다, 찬사를 보내다" },
+    { word: "discharge", meaning: "(짐을) 내리다; (개체 등을) 방출[배출]하다; 해고하다; 석방[해방]하다" },
+    { word: "coordinate", meaning: "조정하다; 조직화[편성]하다; 동격의, 동등한" },
+    { word: "bud", meaning: "싹을 틔우다, 발아하다; 싹, 눈; 꽃봉오리" },
+    { word: "empirical", meaning: "경험적인, 실증적인" },
+    { word: "obesity", meaning: "비만, 비대" },
+    { word: "rationalist", meaning: "이성[합리]주의자" },
+    { word: "estimation", meaning: "판단, 평가; 의견; 추정, 견적(액)" },
+    { word: "agenda", meaning: "의제, 안건" },
+    { word: "immature", meaning: "미숙한; 미완성의; 미성년" },
+    { word: "subsequent", meaning: "그 후의, 뒤이어; 연속되는" },
+    { word: "consequent", meaning: "결과로 일어나는; (논리상) 필연의; 결론, 결과" },
+    { word: "latitude", meaning: "위도; 지역, 지방; (행동·사상 등의) 허용 범위" },
+    { word: "altitude", meaning: "고도, 높이; 높은 곳" },
+    { word: "temper", meaning: "기질, 성질; 기분; 차분함, 침착; 완화[경감]하다" },
+    { word: "immense", meaning: "거대한, 막대한; 엄청난" },
+    { word: "immerse", meaning: "몰입[몰두]하게 하다; (액체에) 가라앉히다, 잠그다" },
+    { word: "inhabitant", meaning: "주민, 거주자; 서식 동물" },
+    { word: "dedicate", meaning: "(시간·노력을) 바치다, 전념[헌신]하다" },
+    { word: "envelope", meaning: "봉투, 싸는 것; 외피" },
+    { word: "envision", meaning: "마음에 그리다, 상상하다" },
+    { word: "alignment", meaning: "일직선; 정돈, 정렬; 동맹, 제휴" },
+    { word: "regime", meaning: "정권; 체제, 제도" },
+    { word: "impend", meaning: "(위험 등이) 임박[절박]하다" },
+    { word: "abuse", meaning: "남용[남용/오용]하다; 악용[남용/오용]; 학대하다; 모욕하다; 학대; 모욕" },
+    { word: "exemplify", meaning: "예증[예시]하다; ~의 좋은 예가 되다" },
+    { word: "oblige", meaning: "의무를 지우다, 강요하다; ~에게 은혜를 베풀다" },
+    { word: "compel", meaning: "강요[강제]하다, 억지로 시키다" },
+    { word: "landfill", meaning: "(쓰레기) 매립지; (쓰레기) 매립" },
+    { word: "flash", meaning: "번쩍임, 섬광; 번쩍이다, (빛을) 비추다" },
+    { word: "flush", meaning: "붉어지다, 상기되다; (물이) 쏟아져 나오다; 홍조; 물을 왈칵 쏟음" },
+    { word: "flesh", meaning: "살, 고기; 육체; 과육" },
+    { word: "optical", meaning: "눈의, 시각[시력]의; 광학의" },
+    { word: "optimal", meaning: "최선의, 최적의" },
+    { word: "draft", meaning: "원고, 초안; 밑그림; 징병, 소집; 끌기, 견인(력); 초안을 작성하다; 밑그림을 그리다; 징병[소집]하다" },
+    { word: "trample", meaning: "짓밟다, 밟아 뭉개다; 짓밟음" },
+    { word: "integrate", meaning: "통합되다[시키다]" },
+    { word: "molecule", meaning: "분자" },
+    { word: "immigration", meaning: "이민, 이주; 이민자; 출입국 심사" },
+    { word: "tame", meaning: "길들여진, 순한; 길들이다" },
+    { word: "catastrophic", meaning: "대이변[큰 재앙]의; 파멸적인" },
+    { word: "alley", meaning: "골목(길); 오솔길" },
+    { word: "accordance", meaning: "일치; 부합; 수여, 인가" },
+    { word: "obscure", meaning: "분명하지 않은, 모호한; 무명의; 어두운; 흐릿한; 어둡게 하다; 흐릿하게 하다; 모호하게 하다" },
+    { word: "consensus", meaning: "(의견 등의) 일치, 합의" },
+    { word: "conscientious", meaning: "양심적인, 성실한" },
+    { word: "stack", meaning: "더미[무더기]; 퇴적; 쌓다; 많음, 다량" },
+    { word: "stock", meaning: "재고(품); 비축; 주(식), 증권; 가문, 혈통; 종족; 비축하다" },
+    { word: "souvenir", meaning: "기념품, 선물" },
+    { word: "limb", meaning: "(사람·동물의) 팔[다리], (새의) 날개; (나무의) 큰 가지" },
+    { word: "limp", meaning: "기운이 없는, 축 처진; 절뚝거리다; 느릿느릿 가다; 절뚝거림" },
+    { word: "odd", meaning: "이상한, 특이한; 가끔[이따금]의; 홀수의, 한 짝의; 남은, 여분의" },
+    { word: "statistic", meaning: "통계치, 통계량" },
+    { word: "mechanical", meaning: "기계의; 기계로 작동되는; 기계학[역학]의" },
+    { word: "equivalent", meaning: "같은; 상당[대응]하는; (~과) 같은 것; 대응물" },
+    { word: "transmission", meaning: "전달[전파]; 전송; 송신; 방송" },
+    { word: "drastic", meaning: "급격한; 과감한, 극단적인" },
+    { word: "caterpillar", meaning: "애벌레, 모충" },
+    { word: "acoustic", meaning: "음향의; 청각의" },
+    { word: "fetus", meaning: "(임신 9주후의) 태아" },
+    { word: "inevitability", meaning: "불가피함, 필연성" },
+    { word: "deplete", meaning: "격감시키다, 고갈시키다" },
+    { word: "replete", meaning: "가득 찬, 충만한; 포식을 한" },
+    { word: "marvel", meaning: "놀라운 일, 경이; 놀라다, 경탄하다" },
+    { word: "marble", meaning: "대리석; 구슬; 대리석의" },
+    { word: "improvise", meaning: "즉석에서 하다[만들다]; 즉흥 연주를 하다" },
+    { word: "impoverish", meaning: "가난하게 하다; (질을) 떨어뜨리다, 저하시키다" },
+    { word: "aesthetic", meaning: "미학적인, 미적인; 미적 특질, 미학" },
+    { word: "magnify", meaning: "확대하다; 과장하다" },
+    { word: "animate", meaning: "생명을 주다; 활기를 띠게 하다; 만화 영화로 하다; 생명이 있는, 활기 있는" },
+    { word: "inspection", meaning: "조사, 점검; 시찰" },
+    { word: "leak", meaning: "누출; 새는 곳; (비밀의) 누설[유출]; 새다, 새게 하다; 누설[유출]하다" },
+    { word: "enlightenment", meaning: "계몽[계발]; 계몽 운동; 깨달음, 이해" },
+    { word: "chamber", meaning: "방, (특정 목적용) 실" },
+    { word: "flourish", meaning: "번성[번영]하다; (동식물이) 성장하다, 무성하다" },
+    { word: "intensity", meaning: "강렬함, 격렬함; 강도, 세기" },
+    { word: "severity", meaning: "격렬, 혹독; 엄격, 엄함" },
+    { word: "turmoil", meaning: "혼란; 소란[소동]" },
+    { word: "despise", meaning: "경멸하다, 멸시하다; 혐오하다" },
+    { word: "despite", meaning: "prep. ~에도 불구하고" },
+    { word: "reside", meaning: "살다, 거주하다; 존재하다, 있다" },
+    { word: "resign", meaning: "사직[사임]하다; (권리 등을) 포기하다" },
+    { word: "formula", meaning: "공식, 식; (일정한) 방식, 법칙" },
+    { word: "scatter", meaning: "(흩)뿌리다, 산포하다; 흩어지다, 흐트러뜨리다" },
+    { word: "forage", meaning: "(식량·먹이를) 찾아 돌아다니다; (소·말의) 사료" },
+    { word: "mandate", meaning: "(권한) 위임; ~에게 권한을 위임하다; 명령[지시]; 명령[지시]하다" },
+    { word: "monument", meaning: "기념비; 유물, 유적" },
+    { word: "foliage", meaning: "(한 그루 초목의) 잎" },
+    { word: "parameter", meaning: "한도[한계]; (한정) 요소; 매개 변수" },
+    { word: "fond", meaning: "좋아하는; 애정이 담긴, 다정한" },
+    { word: "appoint", meaning: "임명[지명]하다; (시간·장소를) 정하다" },
+    { word: "designate", meaning: "지시[명시]하다; 지명[임명]하다; 지정하다" },
+    { word: "undertake", meaning: "떠맡다, 책임을 지다; 착수하다" },
+    { word: "crave", meaning: "갈망[열망]하다" },
+    { word: "carve", meaning: "새기다, 조각하다" },
+    { word: "stationary", meaning: "정지한; 고정된; 변화가 없는" },
+    { word: "stationery", meaning: "문구류; 문방구" },
+    { word: "overlook", meaning: "내려다보다; 간과하다; 눈감아 주다; 감독[감시]하다" },
+    { word: "overload", meaning: "과적하다; 지나치게 부담시키다; 과적, 과부하" },
+    { word: "gratify", meaning: "기쁘게 하다; 만족[충족]시키다" },
+    { word: "suburb", meaning: "교외, 근교" },
+    { word: "fungus", meaning: "균류, 곰팡이류; 버섯(pl. fungi)" },
+    { word: "facilitate", meaning: "가능하게[용이하게] 하다; 촉진하다" },
+    { word: "confrontation", meaning: "대치, 직면" },
+    { word: "penetrate", meaning: "관통하다, 침투하다; (의미 등을) 간파하다" },
+    { word: "pierce", meaning: "뚫다, 관통하다; 간파하다, 통찰하다" },
+    { word: "intersection", meaning: "가로질름, 교차; 교차 지점" },
+    { word: "ridiculous", meaning: "우스운; 터무니없는" },
+    { word: "armor", meaning: "갑옷; ~에게 갑옷을 입히다" },
+    { word: "antagonistic", meaning: "적대적인, 반대의" },
+    { word: "vein", meaning: "정맥; 혈관; (식물의) 잎맥" },
+    { word: "vain", meaning: "헛된, 무익한; 자만심이 강한, 허영적인" },
+    { word: "simulate", meaning: "가장하다, 흉내 내다; 모의 실험하다" },
+    { word: "stimulate", meaning: "자극[고무]하다; 기운을 돋우다" },
+    { word: "probe", meaning: "철저히 조사하다, 탐사[탐구]하다; 철저한 조사; 무인 우주 탐사선" },
+    { word: "prove", meaning: "입증[증명]하다, ~으로 판명되다" },
+    { word: "prestige", meaning: "위신, 명성; 위신 있는, 일류의" },
+    { word: "plasticity", meaning: "가소성, 적응성, 유연성" },
+    { word: "gut", meaning: "소화관; 장(腸); (pl.)용기, 배짱; 직감; 직감에 따른" },
+    { word: "metaphorical", meaning: "은유[비유]의" },
+    { word: "utensil", meaning: "(가정에서 사용하는) 기구, 도구" },
+    { word: "setback", meaning: "방해, 차질; 좌절, 패배" },
+    { word: "reversal", meaning: "반전, 역전; 좌절, 실패" },
+    { word: "wreckage", meaning: "난파, 난선; (난파선의) 잔해" },
+    { word: "decode", meaning: "(암호를) 해독하다; 의미를 이해하다" },
+    { word: "affection", meaning: "애착, 호의; (pl.)애정; 감정, 기분" },
+    { word: "scope", meaning: "(관찰·활동의) 범위, 영역; 기회, 여지; 조사하다" },
+    { word: "artifact", meaning: "인공물; 공예품" },
+    { word: "niche", meaning: "(꼭 알맞은) 지위[자리], 적소; (시장의) 틈새" },
+    { word: "friction", meaning: "마찰 (저항); 알력, 불화" },
+    { word: "fraction", meaning: "부분, 일부; 아주 조금; 파편; 분수" },
+    { word: "ascribe", meaning: "(원인·기원을) ~에 돌리다; ~에 속하는 것으로 생각하다" },
+    { word: "inscribe", meaning: "쓰다, 새기다; 헌정[증정]하다" },
+    { word: "exploration", meaning: "탐험[답사]; 탐구" },
+    { word: "exploitation", meaning: "개발, 개척; 이용, 착취" },
+    { word: "appreciation", meaning: "진가를 알기, 올바른 인식; 감상, 이해; 감사, 존중; (상황·인물에 대한) 평가, 의견" },
+    { word: "impulse", meaning: "충동, 자극; 충격" },
+    { word: "urge", meaning: "재촉[촉구]하다; 강요하다; 격려[권유]하다; (강한) 욕구, 충동" },
+    { word: "irrelevant", meaning: "무관한, 부적절한" },
+    { word: "manuscript", meaning: "원고; 필사본" },
+    { word: "pivotal", meaning: "회전축의; 중추적인, 중요한" },
+    { word: "ally", meaning: "동맹국; (pl.)연합국, 동맹[협력]자; 동맹을 맺다, 연합하다" },
+    { word: "hindrance", meaning: "방해, 저해; 장애물" },
+    { word: "obstacle", meaning: "장애(물), 방해(물)" },
+    { word: "sculptor", meaning: "조각가" },
+    { word: "aspirational", meaning: "열망[대망]의" },
+    { word: "tropic", meaning: "회귀선(回歸線); (pl.)열대지방; 열대의" },
+    { word: "conversion", meaning: "전환, 개조; 개종" },
+    { word: "paralysis", meaning: "마비; 중풍; 무(기)력, 불능" },
+    { word: "cuisine", meaning: "요리; 요리법" },
+    { word: "pitfall", meaning: "함정; 위험[곤란]" },
+    { word: "endeavor", meaning: "노력, 시도; 노력하다, 시도하다" },
+    { word: "endear", meaning: "~의 사랑[호감]을 받게 하다" },
+    { word: "futile", meaning: "헛된, 무익한" },
+    { word: "fertile", meaning: "(땅이) 비옥한, 기름진; (사람·동식물이) 번식력이 있는, 다산인" },
+    { word: "fragment", meaning: "(부서진) 조각, 파편; 단편; 산산이 부서지다" },
+    { word: "fragrant", meaning: "향기로운; 방향성의" },
+    { word: "inference", meaning: "추론, 추리; 추정; 함축된 의미" },
+    { word: "maintenance", meaning: "유지; 보수 (관리)" },
+    { word: "reference", meaning: "언급 (대상); 참고, 참조; 문의, 조회" },
+    { word: "marginalize", meaning: "사회에서 소외하다" },
+    { word: "paradoxical", meaning: "역설적인; 모순된" },
+    { word: "overlap", meaning: "겹치다, 겹쳐지다; 중복되다; 중복 (부분)" },
+    { word: "dazzle", meaning: "눈부시게 하다; 현혹시키다; 눈부심, 현혹" },
+    { word: "precedent", meaning: "선례, 전례; 관례" },
+    { word: "alteration", meaning: "변경, 개조; 변화" },
+    { word: "retention", meaning: "보유, 유지; 기억; 기억력" },
+    { word: "induce", meaning: "설득[권유]하다; 유발[초래]하다" },
+    { word: "obsess", meaning: "사로잡다, 집착하게 하다" },
+    { word: "obese", meaning: "비만의, 뚱뚱한" },
+    { word: "ratio", meaning: "비율, 비(比)" },
+    { word: "ration", meaning: "배급[할당]하다; 배급[할당]량" },
+    { word: "dismay", meaning: "경악, 당황; 실망; 당황하게 만들다; 크게 실망시키다" },
+    { word: "fuse", meaning: "녹이다, 용해하다; 결합[융합]되다[시키다]; (폭약의) 도화선; 퓨즈" },
+    { word: "fuss", meaning: "호들갑, 야단법석; 법석[호들갑]을 떨다" },
+    { word: "fundamental", meaning: "근본[기본]적인; 중요[주요]한; 근본[기본]; 원칙" },
+    { word: "stimulus", meaning: "자극, 격려; 자극제(pl. stimuli)" },
+    { word: "endemic", meaning: "지방 특유의, 풍토성의; 지방병, 풍토병" },
+    { word: "peasant", meaning: "농부, 소작농; 농민의" },
+    { word: "permanent", meaning: "영구[영속]적인" },
+    { word: "fleeting", meaning: "잠깐의; 덧없는" },
+    { word: "multitude", meaning: "다수, 대량; 군중, 많은 사람" },
+    { word: "deception", meaning: "속임(수), 기만; 사기" },
+    { word: "integrity", meaning: "성실, 정직, 청렴; 완전(한 상태)" },
+    { word: "premise", meaning: "전제, 가정; 전제로 하다, 가정하다" },
+    { word: "humiliate", meaning: "굴욕감을 느끼게 하다, 창피를 주다" },
+    { word: "deteriorate", meaning: "나빠지다, 악화되다[시키다]" },
+    { word: "proprietary", meaning: "소유(자)의; 독점의" },
+    { word: "meadow", meaning: "목초지, 초원" },
+    { word: "procession", meaning: "행렬, 행진; 진행" },
+    { word: "council", meaning: "회의; (지방) 의회, 협의회" },
+    { word: "counsel", meaning: "상담, 의논; 조언, 충고; 상담하다; 조언하다, 충고하다" },
+    { word: "commerce", meaning: "상업; 무역" },
+    { word: "commence", meaning: "시작되다[하다]" },
+    { word: "fright", meaning: "공포, 경악" },
+    { word: "freight", meaning: "화물; 화물 운송; 화물을 실다; 운송하다" },
+    { word: "plot", meaning: "줄거리, 구상; 음모, 계략; 작은 땅, 대지; 줄거리를 만들다; 음모를 꾸미다" },
+    { word: "representation", meaning: "묘사, 표현; 대리, 대표; 초상(화), 이미지" },
+    { word: "violate", meaning: "위반하다, 어기다; 침해하다, 침입하다" },
+    { word: "mediation", meaning: "조정[중재], 매개; 화해" },
+    { word: "victim", meaning: "희생(자), 피해자; 제물" },
+    { word: "offender", meaning: "범죄자, 위반자" },
+    { word: "candidate", meaning: "후보[출마]자; 지원자" },
+    { word: "intervene", meaning: "개입하다, 중재[조정]하다; (사이에) 끼어들다" },
+    { word: "physiology", meaning: "생리학; 생리 (기능)" },
+    { word: "prevalent", meaning: "널리 퍼진, 유행하고 있는; 우세한, 유력한" },
+    { word: "antibiotic", meaning: "항생제, 항생 물질; 항생 작용의" },
+    { word: "soothe", meaning: "달래다, 진정시키다; (고통 등을) 덜어 주다" },
+    { word: "startle", meaning: "깜짝 놀라게 하다, 깜짝 놀라다" },
+    { word: "barter", meaning: "물물 교환하다, 교역하다; 물물 교환, 교역" },
+    { word: "adhere", meaning: "들러붙다, 부착하다; 집착하다, 고수하다" },
+    { word: "flake", meaning: "얇은 조각, 파편; 벗겨지다; 떨어지다" },
+    { word: "detest", meaning: "몹시 싫어하다, 혐오하다" },
+    { word: "detect", meaning: "찾아내다, 발견하다; 감지[탐지]하다" },
+    { word: "regain", meaning: "되찾다, 회복하다; 되돌아가다, 복귀하다" },
+    { word: "retain", meaning: "보유[유지]하다; 기억해 두다" },
+    { word: "suppress", meaning: "억누르다, 진압하다; 금지[폐지]하다; 숨기다, 은폐하다" },
+    { word: "sheer", meaning: "순전한, 완전한; (직물이) 비치는, 매우 얇은; 깎아지른 듯한, 몹시 가파른" },
+    { word: "agent", meaning: "대리[중개]인; 행위자, 주체; 첩자, 스파이" },
+    { word: "accommodate", meaning: "숙박시키다, 수용하다, 편의를 도모하다; (환경 등에) 적응하다[시키다]" },
+    { word: "constitution", meaning: "구성, 구조, 조직; 체질, 성질; 헌법; 규약" },
+    { word: "certificate", meaning: "증명서; 자격증; 인증하다; 증명서를 주다" },
+    { word: "magnitude", meaning: "(큰) 규모, 크기; 중요성; 위대함" },
+    { word: "constraint", meaning: "강제, 압박; 제한, 속박" },
+    { word: "primitive", meaning: "원시 (시대)의, 원시적인; 유치한, 소박한" },
+    { word: "straightforward", meaning: "똑바른, 똑바로 향한; 정직한, 솔직한; 간단한, 쉬운" },
+    { word: "outweigh", meaning: "~보다 중요하다, 능가하다; ~보다 무겁다[크다]" },
+    { word: "override", meaning: "~보다 우위에 서다, ~에 우선하다; 무시하다; 무효화하다" },
+    { word: "arbitrary", meaning: "임의의, 제멋대로인; 독단적인, 전제적인" },
+    { word: "burrow", meaning: "(토끼 등의) 굴, 은신처; (구멍·굴을) 파다" },
+    { word: "imprison", meaning: "투옥[수감]하다; 감금하다" },
+    { word: "emergency", meaning: "비상[긴급] 사태" },
+    { word: "emergence", meaning: "발생, 출현; 탈출" },
+    { word: "devour", meaning: "게걸스레 먹다; 집어삼키다, 파괴하다" },
+    { word: "detour", meaning: "우회; 우회로; 둘러 가다, 우회하다" },
+    { word: "banish", meaning: "추방하다, 유배를 보내다; 쫓아 버리다; (걱정 등을) 덜어 없애다" },
+    { word: "vanish", meaning: "사라지다, 자취를 감추다" },
+    { word: "stake", meaning: "말뚝, 화형대; 이해관계; (내기·도박 등에) 건 돈; 상금; 말뚝에 매다; (돈·생명 등을) 걸다" },
+    { word: "glow", meaning: "불빛; 빛나다, 빛을 내다; 홍조; 상기되다, 발개지다" },
+    { word: "compensate", meaning: "보상하다; 보충[벌충]하다; (보수·급료를) 지불하다" },
+    { word: "crack", meaning: "금; 날카로운 소리; 금이 가다, 금이 가게 하다; 날카로운 소리를 내다" },
+    { word: "metabolic", meaning: "(신진) 대사의" },
+    { word: "spice", meaning: "양념, 향신료; 흥취, 묘미; 양념을 치다" },
+    { word: "rage", meaning: "격노, 분노; (비·바람 등의) 격렬, 맹렬; 격노하다; 사납게 휘몰아치다" },
+    { word: "diagnose", meaning: "(병을) 진단하다; (문제 등의) 원인을 분석하다" },
+    { word: "propel", meaning: "나아가게 하다, 추진하다; 촉구하다, 몰아대다" },
+    { word: "assault", meaning: "공격, 폭행; 공격하다, 폭행하다" },
+    { word: "imposition", meaning: "부과, 과하기; 부과물; 세금; 부담[짐]" },
+    { word: "spectator", meaning: "관중, 구경꾼, 방관자" },
+    { word: "carbohydrate", meaning: "탄수화물" },
+    { word: "nasty", meaning: "더러운, 불결한; (맛·냄새 등이) 메스꺼운, 역겨운; 심술궂은, 악의가 있는" },
+    { word: "foul", meaning: "더러운, 불결한; 상스러운; 반칙의, 부정한; 더럽히다; 부패하다; 반칙을 범하다; 반칙, 부정행위" },
+    { word: "nomad", meaning: "유목민; 방랑자" },
+    { word: "reap", meaning: "거두다, 수확하다" },
+    { word: "leap", meaning: "뛰다, 도약하다; 급격히 상승하다; 도약; 급증, 급등" },
+    { word: "impart", meaning: "(정보·비밀 등을) 알리다, 전하다; (나누어) 주다" },
+    { word: "import", meaning: "수입하다, 들어오다; 수입(품)" },
+    { word: "gasp", meaning: "헐떡거림; 숨 막힘; 헐떡거리다; 숨이 막히다" },
+    { word: "grasp", meaning: "붙잡다, 움켜쥐다; 붙잡기; 파악하다, 이해하다; 파악, 이해" },
+    { word: "craftsman", meaning: "장인, 공예가" },
+    { word: "migrate", meaning: "이주[이동]하다" },
+    { word: "dwell", meaning: "살다[거주하다]" },
+    { word: "prosper", meaning: "번영[번창]하다; 성공하다" },
+    { word: "thrive", meaning: "번성하다, 번창하다; (동식물이) 잘 자라다" },
+    { word: "incorporation", meaning: "합체[합동], 결합; 법인 조직, 회사" },
+    { word: "spiral", meaning: "나선, 소용돌이; 나선형의; 나선형으로 움직이다" },
+    { word: "collision", meaning: "충돌, 부딪침; (이해·의견의) 대립, 상충" },
+    { word: "neutralize", meaning: "무효화하다, 상쇄시키다; 중립화하다; (화학 물질을) 중화하다" },
+    { word: "perish", meaning: "죽다; 썩어 없어지다, 소멸하다" },
+    { word: "parish", meaning: "(교회·성당의) 교구" },
+    { word: "grand", meaning: "웅장한, 장려한; 성대한; (사람이) 위엄 있는, 당당한; 원대한, 숭고한" },
+    { word: "grant", meaning: "주다, 수여하다; 승인하다; 수여; 보조금, 허가, 인가" },
+    { word: "sting", meaning: "쏘다, 찌르다; 따끔하게 하다; 고민하게 하다, 괴롭히다; 쏘기, 찌르기; 찌르는 듯한 아픔" },
+    { word: "stink", meaning: "악취를 풍기다; 악취, 고약한 냄새" },
+    { word: "commission", meaning: "(공적인 조사 등을 하는) 위원회; 위임(장); 위임 (사항); 수수료; 위임하다, 권한을 주다" },
+    { word: "authority", meaning: "권위[권력], 권한; 당국" },
+    { word: "exclusive", meaning: "배타적인; 독점적인, 전용의; 독점권, 독점 기사" },
+    { word: "polar", meaning: "북극[남극]의, 극지의; 정반대의" },
+    { word: "surgery", meaning: "외과, (외과) 수술" },
+    { word: "asymmetry", meaning: "비대칭, 부조화, 불균형" },
+    { word: "equilibrium", meaning: "평형, 균형; (마음의) 평정" },
+    { word: "infectious", meaning: "전염성[전염병]의" },
+    { word: "spit", meaning: "(침을) 뱉다; 침; 침을 뱉기" },
+    { word: "glance", meaning: "힐끗 봄; 힐끗 보다, 훑어보다" },
+    { word: "glimpse", meaning: "힐끗 봄; 얼핏[흘끗] 보다" },
+    { word: "dispel", meaning: "(걱정 등을) 털쳐 버리다[없애다]" },
+    { word: "chronic", meaning: "만성적인; 만성 질환을 앓고 있는" },
+    { word: "chronicle", meaning: "연대기; 연대순으로 기록하다" },
+    { word: "disguise", meaning: "숨기다, 속이다; 변장[가장]하다; 변장[가장] (도구)" },
+    { word: "inhibit", meaning: "억제[저해]하다; 금하다" },
+    { word: "inhabit", meaning: "살다, 거주하다; 서식하다" },
+    { word: "potent", meaning: "강한, 강력한; 설득력 있는" },
+    { word: "lean", meaning: "기대다, 의지하다; (몸을) 기울이다, 숙이다; 마른, 야윈; 기름기가 적은" },
+    { word: "sincere", meaning: "진실된, 진심에서 우러난" },
+    { word: "contemporary", meaning: "동시대의; 현대의, 당대의; 동시대 사람, 동년배" },
+    { word: "loyalty", meaning: "충실, 충성(심); 성실" },
+    { word: "exotic", meaning: "외국산의, 외래의; 이국적인; 외래종; 외래어" },
+    { word: "postpone", meaning: "미루다[연기하다]" },
+    { word: "tactic", meaning: "전술; 전략[작전]" },
+    { word: "reconcile", meaning: "화해시키다, 조화시키다; 조정[중재]하다" },
+    { word: "enact", meaning: "(법률을) 제정하다; 상연하다; ~의 역을 연기하다" },
+    { word: "attainable", meaning: "달성할[이룰] 수 있는; 도달할 수 있는" },
+    { word: "initiative", meaning: "새로운 계획; 시작, 개시; 주도권; 처음의, 발단의" },
+    { word: "splendid", meaning: "화려한, 웅장한; 멋있는" },
+    { word: "complementary", meaning: "보충하는; 서로 보완하는" },
+    { word: "supplemental", meaning: "보충의, 추가의; 추가된 것" },
+    { word: "patron", meaning: "후원자, 보호자, 은인; 단골손님, 고객" },
+    { word: "outlook", meaning: "(미래의) 전망, 예측; 관점, 견해; 경치" },
+    { word: "cluster", meaning: "떼, 무리; (포도 등의) 송이; 무리를 이루다, 모이다" },
+    { word: "clutter", meaning: "잡동사니, 어수선함; 소란; 흩뜨리다, 어지르다" },
+    { word: "align", meaning: "일직선으로 놓다[놓이다], 정렬하다; 같은 태도를 취하게 하다, 제휴시키다" },
+    { word: "tense", meaning: "시제; (줄 등이) 팽팽한; 긴장한, 긴박한; 부자연스러운, 어색한; 팽팽하게 하다[되다]; 긴장하다[시키다]" },
+    { word: "commute", meaning: "통근; 통근하다; 교환하다, 대체하다" },
+    { word: "parliament", meaning: "의회, 국회" },
+    { word: "exploit", meaning: "(부당하게) 이용하다; 착취하다; (자원을) 개발하다, 활용하다" },
+    { word: "render", meaning: "(어떤 상태가 되게) 만들기[하다]; (원조 등을) 주다, 제공하다; 표현하다, 묘사하다" },
+    { word: "proliferation", meaning: "급증, 확산; 증식" },
+    { word: "ripen", meaning: "익(히)다, 성숙하다[시키다]" },
+    { word: "utilize", meaning: "활용[이용]하다" },
+    { word: "constrict", meaning: "압축하다, 죄다; 억제[제한]하다" },
+    { word: "compress", meaning: "압축[압착]하다; 간결하게 하다; 요약하다" },
+    { word: "pension", meaning: "연금, 생활 보조금" },
+    { word: "defy", meaning: "도전하다, 맞서다, 반항하다; 무시하다, 문제 삼지 않다" },
+    { word: "diploma", meaning: "졸업장, 수료증; 자격증" },
+    { word: "diplomatic", meaning: "외교(상)의; 외교에 능한" },
+    { word: "subtraction", meaning: "빼기, 공제; 뺄셈" },
+    { word: "substitution", meaning: "대리, 대응; 대체; 대리인, 대용품" },
+    { word: "immoral", meaning: "부도덕한, 비도덕적인" },
+    { word: "immortal", meaning: "불사의, 불멸의; 불사의 인물" },
+    { word: "utter", meaning: "입 밖에 내다, 말하다; 발음하다; 공표하다, 유포하다; 전적인, 완전한; 무조건의, 단호한, 절대적인" },
+    { word: "emerge", meaning: "나오다, 나타나다; 드러나다, 밝혀지다" },
+    { word: "extensive", meaning: "넓은, 광대한; 광범위에 걸친, 포괄적인" },
+    { word: "comprehensive", meaning: "포괄적인, 종합적인; 이해력이 있는" },
+    { word: "pesticide", meaning: "살충제, 농약" },
+    { word: "launch", meaning: "개시[착수]하다; 출시하다; 발사하다; 개시; 출시; 발사" },
+    { word: "salient", meaning: "현저한, 두드러진; 핵심적인; 돌출한" },
+    { word: "unprecedented", meaning: "전례 없는; 새로운, 신기한" },
+    { word: "shovel", meaning: "삽; 삽으로 파다" },
+    { word: "renowned", meaning: "저명한, 유명한" },
+    { word: "backfire", meaning: "역효과를 낳다" },
+    { word: "stun", meaning: "기절시키다; 깜짝 놀라게 하다" },
+    { word: "persistence", meaning: "고집, 끈기; 지속; 영속" },
+    { word: "miser", meaning: "구두쇠, 자린고비" },
+    { word: "misery", meaning: "비참함, 궁핍; 불행, 고뇌" },
+    { word: "condense", meaning: "응축하다[시키다], 압축[농축]하다; (사상·표현 등을) 요약하다, 간추리다" },
+    { word: "condemn", meaning: "비난[힐난]하다; 선고하다; 운명짓다" },
+    { word: "textile", meaning: "직물, 섬유; 직물의" },
+    { word: "bound", meaning: "경계, 한계; 경계를 긋다, 제한하다; (껑충껑충) 뛰다; 튀어 오르다; ~에 가려고 하는" },
+    { word: "ethical", meaning: "윤리적인, 도덕(상)의" },
+    { word: "frequency", meaning: "빈도; 빈발, 잦음; 주파수; 진동수" },
+    { word: "stereotype", meaning: "고정 관념, 정형화된 생각; 정형화하다" },
+    { word: "soak", meaning: "(물에) 담그다, 흠뻑 적시다" },
+    { word: "drain", meaning: "배수하다, (물이) 빠지다; 소모시키다, 고갈시키다; 배수관, 방수로" },
+    { word: "estate", meaning: "토지; 사유지; 재산권, 부동산권" },
+    { word: "biosphere", meaning: "생물권" },
+    { word: "entangle", meaning: "얽히게 하다; (닻 등에) 말려들게 하다" },
+    { word: "intertwine", meaning: "뒤얽(히)다, 얽(이)다, 엉클어지다" },
+    { word: "subsidy", meaning: "보조금, 장려금" },
+    { word: "damp", meaning: "습기 찬, 축축한; 습기, 물기; 축축하게 하다" },
+    { word: "pillar", meaning: "기둥, 지주; 대들보; 기념비[탑]" },
+    { word: "segment", meaning: "단편, 조각, 부분; 나누다, 분할하다" },
+    { word: "sediment", meaning: "침전물, 퇴적물" },
+    { word: "competent", meaning: "유용한, (~할) 역량이 있는; 요구에 맞는, 충분한" },
+    { word: "competitive", meaning: "경쟁의; 경쟁력이 있는" },
+    { word: "sew", meaning: "꿰매다, 바느질하다" },
+    { word: "sow", meaning: "(씨를) 뿌리다, 심다" },
+    { word: "toll", meaning: "통행료, 사용세; 희생, 대가; 사상자 수; 종소리; 징수하다, 부과하다; (종 등이) 울리다, 치다" }
+];
+
+        let selectedCount = null, selectedMode = null, currentQuizData = [], currentIdx = 0;
+        let isReviewMode = false;
+        let isMuted = false;
+        let isCompleted = false; 
+        let correctCount = 0, wrongCount = 0;
+
+        function toggleMute() {
+            isMuted = !isMuted;
+            const muteBtn = document.getElementById('mute-btn');
+            
+            if (isMuted) {
+                muteBtn.innerText = '음소거 중';
+                muteBtn.classList.add('active');
+                window.speechSynthesis.cancel();
+            } else {
+                muteBtn.innerText = '음소거';
+                muteBtn.classList.remove('active');
+            }
+        }
+
+        function selectCount(n, b) { selectedCount = n; document.querySelectorAll('.count-btn').forEach(x => x.classList.remove('selected')); b.classList.add('selected'); }
+        function selectMode(m, b) { selectedMode = m; document.querySelectorAll('.mode-btn').forEach(x => x.classList.remove('selected')); b.classList.add('selected'); }
+
+        function startQuiz() {
+            if (!selectedCount || !selectedMode) return alert("옵션을 선택해주세요!");
+            isReviewMode = false;
+            currentQuizData = [...wordList].sort(() => Math.random() - 0.5).slice(0, selectedCount);
+            initQuizView();
+        }
+
+        function initQuizView() {
+            isCompleted = false;
+            document.getElementById('home-btn').style.display = 'block';
+            document.getElementById('main-menu').style.display = 'none';
+            document.getElementById('wrong-note-modal').style.display = 'none';
+            document.getElementById('quiz-screen').style.display = 'block';
+            document.getElementById('mute-btn').style.display = 'block'; 
+
+            currentIdx = 0;
+            correctCount = 0;
+            wrongCount = 0;
+            showQuestion();
+        }
+
+        function showQuestion() {
+            const item = currentQuizData[currentIdx];
+            document.getElementById('progress').innerText = `${currentIdx + 1} / ${currentQuizData.length}`;
+            document.getElementById('result-message').innerText = '';
+            document.getElementById('next-area').innerHTML = '';
+
+            const speakerBtn = document.getElementById('speaker-btn');
+            speakerBtn.onclick = () => speak(item.word);
+
+            if (selectedMode === 'meaning') {
+                speakerBtn.style.display = 'inline-block';
+                document.getElementById('options-area').style.display = 'grid';
+                document.getElementById('input-area').style.display = 'none';
+                document.getElementById('target-word').innerText = item.word;
+                makeOptions(item.meaning);
+                speak(item.word);
+            } else {
+                speakerBtn.style.display = 'none';
+                document.getElementById('options-area').style.display = 'none';
+                document.getElementById('input-area').style.display = 'block';
+                document.getElementById('target-word').innerText = item.meaning;
+                document.getElementById('confirm-btn').style.display = 'block';
+                const inp = document.getElementById('spell-input');
+                inp.value = ''; inp.disabled = false; inp.focus();
+            }
+        }
+
+        function makeOptions(correct) {
+            let opts = [correct];
+            let pool = wordList.filter(x => x.meaning !== correct).map(x => x.meaning);
+            while(opts.length < 4 && pool.length > 0) {
+                let r = pool[Math.floor(Math.random() * pool.length)];
+                if(!opts.includes(r)) opts.push(r);
+                pool = pool.filter(p => p !== r);
+            }
+            opts.sort(() => Math.random() - 0.5);
+            const area = document.getElementById('options-area');
+            area.innerHTML = '';
+            opts.forEach(o => {
+                const b = document.createElement('button');
+                b.className = 'option'; b.innerText = o;
+                b.onclick = () => {
+                    document.querySelectorAll('.option').forEach(x => x.style.pointerEvents = 'none');
+                    processResult(o === correct, b);
+                };
+                area.appendChild(b);
+            });
+        }
+
+        function checkSpelling() {
+            const inp = document.getElementById('spell-input');
+            const item = currentQuizData[currentIdx];
+            if (!inp.value.trim() || inp.disabled) return;
+            inp.disabled = true;
+            document.getElementById('confirm-btn').style.display = 'none'; 
+            processResult(inp.value.trim().toLowerCase() === item.word.toLowerCase());
+        }
+
+        function processResult(isCorrect, btn = null) {
+            const item = currentQuizData[currentIdx];
+            const msg = document.getElementById('result-message');
+            let wrongNotes = JSON.parse(localStorage.getItem('wrongNotes') || '{}');
+            
+            document.getElementById('speaker-btn').style.display = 'inline-block';
+
+            if (isCorrect) {
+                correctCount++;
+                if(btn) btn.classList.add('correct');
+                msg.innerText = "정답!"; msg.className = "msg-correct";
+                
+                // 오답 복습 모드에서 정답을 맞힌 경우 오답노트에서 삭제
+                if (isReviewMode && wrongNotes[item.word]) {
+                    delete wrongNotes[item.word];
+                }
+            } else {
+                wrongCount++;
+                if(btn) btn.classList.add('wrong');
+                if (selectedMode === 'meaning') {
+                    msg.innerText = `오답(정답: ${item.meaning})`;
+                    document.querySelectorAll('.option').forEach(x => { if(x.innerText === item.meaning) x.classList.add('correct'); });
+                } else {
+                    msg.innerText = `오답(정답: ${item.word})`;
+                }
+                msg.className = "msg-wrong";
+                
+                // 일반 퀴즈 모드에서 틀린 경우 오답노트에 추가
+                if (!wrongNotes[item.word]) {
+                    wrongNotes[item.word] = { word: item.word, meaning: item.meaning };
+                }
+            }
+            localStorage.setItem('wrongNotes', JSON.stringify(wrongNotes));
+
+            if (selectedMode === 'spelling') speak(item.word);
+
+            const nBtn = document.createElement('button');
+            nBtn.className = 'next-btn'; nBtn.innerText = '다음 문제';
+            nBtn.onclick = nextQuestion;
+            document.getElementById('next-area').appendChild(nBtn);
+        }
+
+        function nextQuestion() {
+            currentIdx++;
+            if (currentIdx < currentQuizData.length) {
+                showQuestion();
+            } else {
+                showFinishScreen();
+            }
+        }
+
+        function showFinishScreen() {
+            isCompleted = true;
+            window.speechSynthesis.cancel(); 
+
+            document.getElementById('mute-btn').style.display = 'none'; 
+            document.getElementById('speaker-btn').style.display = 'none';
+            document.getElementById('progress').innerText = '';
+            document.getElementById('target-word').innerText = '학습 완료!';
+            document.getElementById('options-area').style.display = 'none';
+            document.getElementById('input-area').style.display = 'none';
+            
+            const msg = document.getElementById('result-message');
+            msg.className = '';
+            msg.innerHTML = `
+                <div class="result-stats">
+                    <span style="color: var(--primary);">정답: ${correctCount}개</span><br>
+                    <span style="color: var(--danger);">오답: ${wrongCount}개</span>
+                </div>
+            `;
+
+            const nextArea = document.getElementById('next-area');
+            nextArea.innerHTML = '';
+            const finishBtn = document.createElement('button');
+            finishBtn.className = 'start-btn';
+            finishBtn.style.marginTop = '10px';
+            finishBtn.innerText = '학습 완료';
+            finishBtn.onclick = () => location.reload();
+            nextArea.appendChild(finishBtn);
+        }
+
+        function speak(t) {
+            if (isMuted || isCompleted) return;
+            window.speechSynthesis.cancel();
+            const m = new SpeechSynthesisUtterance(t);
+            m.lang = 'en-US';
+            window.speechSynthesis.speak(m);
+        }
+
+        function showWrongNote() {
+            const data = JSON.parse(localStorage.getItem('wrongNotes') || '{}');
+            const words = Object.values(data);
+            const container = document.getElementById('wrong-list-container');
+            const btnGroup = document.getElementById('review-buttons');
+            container.innerHTML = '';
+            if (words.length === 0) {
+                container.innerHTML = '<p style="color:#888; text-align:center;">틀린 단어가 없습니다!</p>';
+                btnGroup.style.display = 'none';
+            } else {
+                btnGroup.style.display = 'grid';
+                words.forEach(item => {
+                    const div = document.createElement('div');
+                    div.className = 'wrong-item';
+                    div.innerHTML = `<div><strong>${item.word}</strong><br><span>${item.meaning}</span></div>`;
+                    container.appendChild(div);
+                });
+            }
+            document.getElementById('wrong-note-modal').style.display = 'flex';
+        }
+
+        function closeModal() { document.getElementById('wrong-note-modal').style.display = 'none'; }
+
+        function startReview(mode) {
+            const data = JSON.parse(localStorage.getItem('wrongNotes') || '{}');
+            const words = Object.values(data);
+            if (words.length === 0) return;
+            isReviewMode = true;
+            selectedMode = mode;
+            currentQuizData = words.sort(() => Math.random() - 0.5);
+            initQuizView();
+        }
+
+        document.addEventListener('keydown', function(e) {
+            if (e.key === 'Enter' || e.keyCode === 13) {
+                if (document.getElementById('quiz-screen').style.display === 'block') {
+                    e.preventDefault();
+                    
+                    const nextBtn = document.querySelector('.next-btn');
+                    if (nextBtn) {
+                        nextBtn.click();
+                    } else if (selectedMode === 'spelling') {
+                        checkSpelling();
+                    }
+                }
+            }
+        });
+    </script>
+</body>
+</html>
